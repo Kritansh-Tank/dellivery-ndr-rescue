@@ -178,6 +178,35 @@ npm run deploy
 
 ---
 
+## Feature Status
+
+| Requirement | Status | Notes |
+|---|---|---|
+| **M1** Discovery note (`docs/discovery.md`, ≤2 pages) | ✅ Complete | Grounded in pilot brief, transcript & 2,000 NDR events |
+| **M2** Resilient TMS client | ✅ Complete | Retries/backoff, `429 Retry-After`, D1 ≤28 rpm cap, pagination, idempotency |
+| **M3** Multilingual conversation agent | ✅ Complete | EN, Hinglish, HI (Devanagari), TA (Tamil), IST rules (no Sundays), 1 reminder |
+| **M4** Write-back & shipment timeline | ✅ Complete | All 5 TMS writes + D1 `timeline_events` audit log + lost-response reconciliation |
+| **M5** Ops console & customer chat | ✅ Complete | Live filters, metrics, WhatsApp simulator, human takeover, `lucide-react` icons |
+| **M6** Safety & privacy | ✅ Complete | PII masking in prompts & logs, no-promise guard, instant `STOP` opt-out |
+| **G1** Eval harness + ₹/rescued | ✅ Complete | 300/300 offline mock eval (`₹0.20`/rescued); live Groq `₹0.15`/turn verified |
+| **G2** Per-brand config | ✅ Complete | `/brands` UI + D1 `brand_configs` for all 10 brands |
+| **Bonus 1** Live pincode serviceability check | ✅ Complete | `GET /v1/pincodes/{pin}` cached in D1 before confirming address updates |
+| **Bonus 2** Native Hindi & Tamil script replies | ✅ Complete | Full Devanagari & Tamil flows verified live against CloudFront TMS |
+| **Bonus 3** Outbound voice fallback | ✅ Complete | Live Twilio PSTN + `/api/voice/twiml` & `/gather` DTMF (simulated if unset) |
+
+## Test Logins & Config Template
+
+- **Ops Console:** No login required for the pilot demo (open `/` directly in an incognito window; RBAC/SSO via Cloudflare Access is planned for production rollout).
+- **Config Template:** Uses [`.dev.vars.example`](.dev.vars.example) (Cloudflare Workers equivalent of `.env.example`).
+- **Automated Eval Hooks:** Pass caller-supplied `tms_api_key` to `POST /api/eval/conversations` (no global login needed).
+
+## AI Usage Log
+
+- **Runtime AI:** **Groq** (`openai/gpt-oss-120b` primary → `openai/gpt-oss-20b` fallback, `structured_outputs`, `reasoning_effort: "low"`) handles ambiguous/freeform multilingual turns with PII redacted before every call and policy guards checked after every response.
+- **Development Assistance:** Built with AI pair-programming (Antigravity / Gemini) for architecture planning, TypeScript/React/Hono scaffolding, Vitest tests, debugging real D1 foreign-key & Indic regex edge cases, and documentation drafting; all live TMS, Groq, and Twilio integrations were tested and verified end-to-end against production.
+
+---
+
 ## Tests, Typecheck & Eval Harness
 
 ```bash

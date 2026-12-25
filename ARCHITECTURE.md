@@ -107,7 +107,25 @@ stateDiagram-v2
 
 ---
 
-## 3. TMS Integration & Idempotency Guarantees
+## 3. Data Model (Cloudflare D1 / SQLite)
+
+Schema defined in [`src/worker/db/schema.ts`](src/worker/db/schema.ts) and migrated via [`drizzle/0000_init.sql`](drizzle/0000_init.sql):
+
+| Table | Key Columns | Purpose |
+|---|---|---|
+| `brand_configs` | `brand` (PK), `tone`, `allowed_actions`, `languages`, `ops_contact`, `reminder_delay_minutes` | Per-brand agent rules (G2) for all 10 D2C brands |
+| `conversations` | `id` (PK), `ndr_id`, `awb`, `reason_code`, `language`, `status`, `outcome_action`, `pending_confirmation`, `rejected_pincodes`, `reminder_sent_at`, `human_takeover`, `tms_api_key_ref`, token/₹ cost fields | Core conversation state, PII stored separately and never sent to LLM |
+| `messages` | `id` (PK), `conversation_id` (FK → cascade), `direction`, `sender`, `text`, `meta` | Ordered chat thread (customer, agent, human_ops) |
+| `timeline_events` | `id` (PK), `awb`, `ndr_id`, `conversation_id`, `event_type`, `actor`, `summary`, `payload` | Redacted audit trail of every agent, safety, pincode, TMS & voice event |
+| `tms_outbox` | `id` (PK), `idempotency_key` (UNIQUE), `ndr_id`, `awb`, `action`, `endpoint`, `payload`, `status`, `attempts` | Write-ahead idempotent outbox preventing double reschedules |
+| `pincode_cache` | `pincode` (PK), `serviceable`, `city`, `state`, `raw_json`, `checked_at` | D1 cache (6h TTL) for `GET /v1/pincodes/{pin}` |
+| `rate_limit_state` | `api_key_hash` (PK), `window_start`, `request_count`, `retry_after_until` | Cross-isolate per-key rate-limit tracking (≤28 rpm + `Retry-After`) |
+| `voice_calls` | `id` (PK), `conversation_id` (FK), `awb`, `provider`, `language`, `status`, `script`, `transcript`, `outcome` | Outbound Twilio / simulated voice fallback log |
+| `eval_reports` | `id` (PK), `summary_json`, `created_at` | Latest eval snapshot served by `/api/eval-report` |
+
+---
+
+## 4. TMS Integration & Idempotency Guarantees
 
 1. **Deterministic `Idempotency-Key`** (`src/worker/tms/idempotency.ts`):
    - `sha256(ndr_id + ":" + action + ":" + canonicalJson(payload))` via Web Crypto `crypto.subtle`.
@@ -127,7 +145,7 @@ stateDiagram-v2
 
 ---
 
-## 4. Safety & Privacy Boundaries
+## 5. Safety & Privacy Boundaries
 
 | Control | Implementation | Where Enforced |
 |---|---|---|
@@ -141,7 +159,7 @@ stateDiagram-v2
 
 ---
 
-## 5. Groq Hybrid Orchestration & Unit Economics
+## 6. Groq Hybrid Orchestration & Unit Economics
 
 - **Hybrid Strategy:** Deterministic handlers execute instantly for clear intents (`STOP`, abuse, discount demands, confirmations, structured slot/date/pincode extraction). Ambiguous/freeform messages invoke **Groq `openai/gpt-oss-120b`** (`structured_outputs`, `reasoning_effort: "low"`), falling back automatically to **`openai/gpt-oss-20b`** on `429`/transient errors.
 - **Cost Model (₹ per rescued shipment):**
@@ -152,7 +170,7 @@ stateDiagram-v2
 
 ---
 
-## 6. Failure Modes & Recovery Table
+## 7. Failure Modes & Recovery Table
 
 | Failure Mode | System Behavior | Ops Visibility |
 |---|---|---|
@@ -166,7 +184,7 @@ stateDiagram-v2
 
 ---
 
-## 7. Key Trade-Offs
+## 8. Key Trade-Offs
 
 1. **Hybrid deterministic + LLM vs. pure LLM:** Slightly more code in `dates.ts`/`policy.ts`, in exchange for 100% reliable `STOP` opt-out, zero Sunday/pincode bugs, near-zero token cost, and predictable performance under Groq rate limits.
 2. **D1-backed rate limiter vs. Durable Objects:** Simpler setup with zero extra Cloudflare billing/classes; trades exact strong consistency under high bursts for a conservative 28 req/min buffer under TMS's 30 req/min cap.
