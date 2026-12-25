@@ -1,0 +1,19 @@
+# Copy to .dev.vars for local wrangler dev (NEVER commit .dev.vars)
+# For production, run: npx wrangler secret put <VAR_NAME>
+
+TMS_API_KEY=your_dellivery_tms_tenant_key_here
+GROQ_API_KEY=your_rotated_groq_api_key_here
+LLM_PROVIDER=groq
+GROQ_MODEL=openai/gpt-oss-120b
+GROQ_FALLBACK_MODELS=openai/gpt-oss-20b
+ENABLE_EVAL_HOOKS=true
+
+# Optional: Bonus Twilio outbound voice call integration
+# Leave empty to use built-in simulated voice fallback
+TWILIO_ACCOUNT_SID=
+TWILIO_AUTH_TOKEN=
+TWILIO_FROM_NUMBER=
+TWILIO_VOICE_WEBHOOK_URL=
+# Optional trial demo override: route Voice button calls to your verified phone
+TWILIO_TEST_TO_NUMBER=
+

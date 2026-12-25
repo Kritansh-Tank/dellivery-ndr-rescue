@@ -1,0 +1,15 @@
+node_modules/
+dist/
+.wrangler/
+.dev.vars
+.env
+.env.*
+!.dev.vars.example
+*.log
+*.zip
+data/
+1797841775583-dellivery_pack_v1.1.zip
+1797841775583-dellivery_pack_v1.1/
+.DS_Store
+Thumbs.db
+
